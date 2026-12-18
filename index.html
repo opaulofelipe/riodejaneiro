@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#162b24">
-<title>GeoBrasil</title>
+<title>GeoRio</title>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="vendor/mapillary/mapillary.css">
 <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#" aria-label="GeoBrasil" id="brand"><span class="brand-icon"><i></i></span><span>geo<span>brasil</span></span></a>
+  <a class="brand" href="#" aria-label="GeoRio" id="brand"><span class="brand-icon"><i></i></span><span>geo<span>rio</span></span></a>
   <div class="progress" aria-label="Progresso da partida"><span id="round">RODADA 1/5</span><div id="round-dots" class="dots" aria-hidden="true"></div><span id="timer" class="round-timer" role="timer" aria-label="Tempo de exploração restante" hidden>02:00</span></div>
   <div class="scoreboard"><small>PONTOS</small><strong id="score">0<span>/500</span></strong></div>
 </header>
@@ -22,7 +22,7 @@
     <div id="scene-overlay" class="scene-overlay welcome">
       <div class="welcome-card">
         <span class="welcome-mark" aria-hidden="true"><i></i></span>
-        <h1>Onde no Brasil?</h1>
+        <h1>Onde no Rio de Janeiro?</h1>
         <p>Explore as ruas por até dois minutos. Depois, conclua seu palpite no mapa.</p>
         <div class="welcome-details"><span>5 rodadas</span><span>2 min por rodada</span><span>500 pontos</span></div>
         <button id="start" class="primary welcome-start" type="button">Começar partida <span aria-hidden="true">→</span></button>
@@ -35,9 +35,9 @@
     <div class="panel-heading">
       <div><span class="eyebrow" id="panel-label">MAPA</span><h2 id="panel-title">Seu palpite</h2></div>
       <button type="button" id="close-map" class="icon-button mobile-only" aria-label="Voltar à exploração">×</button>
-      <button type="button" id="reset-map" class="icon-button desktop-only" aria-label="Centralizar Brasil" title="Centralizar Brasil">⌖</button>
+      <button type="button" id="reset-map" class="icon-button desktop-only" aria-label="Centralizar Rio de Janeiro" title="Centralizar Rio de Janeiro">⌖</button>
     </div>
-    <div id="map" role="region" aria-label="Mapa do Brasil interativo"></div>
+    <div id="map" role="region" aria-label="Mapa do Rio de Janeiro interativo"></div>
     <div class="panel-footer">
       <p id="hint" class="hint">Comece a partida para escolher o local.</p>
       <div id="result" class="result" hidden>
@@ -65,8 +65,8 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/mapillary/mapillary.js"></script>
 <script src="config.js"></script>
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script src="logic.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
