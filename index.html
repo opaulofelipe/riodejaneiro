@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#162b24">
+<title>GeoBrasil</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/mapillary/mapillary.css">
+<link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="GeoBrasil" id="brand"><span class="brand-icon"><i></i></span><span>geo<span>brasil</span></span></a>
+  <div class="progress" aria-label="Progresso da partida"><span id="round">RODADA 1/5</span><div id="round-dots" class="dots" aria-hidden="true"></div><span id="timer" class="round-timer" role="timer" aria-label="Tempo de exploração restante" hidden>02:00</span></div>
+  <div class="scoreboard"><small>PONTOS</small><strong id="score">0<span>/500</span></strong></div>
+</header>
+<main class="game" id="game">
+  <section class="scene" aria-label="Exploração panorâmica">
+    <div id="viewer" aria-label="Panorama de rua"></div>
+    <div class="scene-top"><span class="scene-chip"><span class="live-dot"></span> EXPLORAÇÃO 360°</span><button id="reset-view" class="glass-button" type="button" title="Voltar ao ponto inicial" disabled>↶ <span>Voltar ao início</span></button></div>
+    <div id="scene-overlay" class="scene-overlay welcome">
+      <div class="welcome-card">
+        <span class="welcome-mark" aria-hidden="true"><i></i></span>
+        <h1>Onde no Brasil?</h1>
+        <p>Explore as ruas por até dois minutos. Depois, conclua seu palpite no mapa.</p>
+        <div class="welcome-details"><span>5 rodadas</span><span>2 min por rodada</span><span>500 pontos</span></div>
+        <button id="start" class="primary welcome-start" type="button">Começar partida <span aria-hidden="true">→</span></button>
+        <p id="record" class="record"></p>
+      </div>
+    </div>
+    <button id="open-map" class="mobile-map primary" type="button" disabled>Marcar palpite <span>→</span></button>
+  </section>
+  <aside class="panel" id="panel" aria-label="Mapa de palpite">
+    <div class="panel-heading">
+      <div><span class="eyebrow" id="panel-label">MAPA</span><h2 id="panel-title">Seu palpite</h2></div>
+      <button type="button" id="close-map" class="icon-button mobile-only" aria-label="Voltar à exploração">×</button>
+      <button type="button" id="reset-map" class="icon-button desktop-only" aria-label="Centralizar Brasil" title="Centralizar Brasil">⌖</button>
+    </div>
+    <div id="map" role="region" aria-label="Mapa do Brasil interativo"></div>
+    <div class="panel-footer">
+      <p id="hint" class="hint">Comece a partida para escolher o local.</p>
+      <div id="result" class="result" hidden>
+        <div class="result-stat"><small>DISTÂNCIA</small><strong id="distance">—</strong></div>
+        <div class="result-stat"><small>PONTUAÇÃO</small><strong id="round-score">—</strong></div>
+        <p id="location" class="location"></p>
+      </div>
+      <button type="button" class="primary" id="confirm" disabled>Confirmar palpite <span>→</span></button>
+      <button type="button" class="primary" id="next" hidden>Próxima rodada <span>→</span></button>
+    </div>
+  </aside>
+</main>
+<dialog id="summary" class="summary">
+  <div class="summary-inner">
+    <span class="eyebrow">PARTIDA CONCLUÍDA</span>
+    <h2 id="final-title">Resultado final</h2>
+    <div class="final-score"><span id="final-score">0</span><small> / 500</small></div>
+    <p id="final-note"></p>
+    <div id="round-list" class="round-list"></div>
+    <button type="button" class="primary" id="play-again">Nova partida <span>→</span></button>
+    <button type="button" class="secondary" id="review">Ver mapa da última rodada</button>
+  </div>
+</dialog>
+<footer class="footer"><span>Imagens <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a> · CC BY-SA</span><span>Mapa © OpenStreetMap</span><button id="restart" type="button">Reiniciar</button></footer>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/mapillary/mapillary.js"></script>
+<script src="config.js"></script>
+<script src="data.js?v=3"></script>
+<script src="logic.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>
