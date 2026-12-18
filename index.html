@@ -8,7 +8,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link
     rel="stylesheet"
@@ -33,35 +33,23 @@
   <!-- TELA INICIAL -->
   <main id="start-screen" class="screen screen-center active">
     <div class="start-card">
-      <span class="badge">Rio de Janeiro · 360°</span>
-      <h1 class="brand-title">Onde no Rio?</h1>
-      <p class="brand-subtitle">
-        Você cai em um ponto aleatório da cidade do Rio de Janeiro. Gire a câmera em 360°,
-        observe as pistas e marque no mapa onde você está.
-      </p>
+      <div class="start-content">
+        <h1 class="brand-title">Onde no <span>Rio?</span></h1>
+        <p class="brand-subtitle">Gire a visão. Marque o local.</p>
 
-      <ul class="rules-grid" aria-label="Regras do jogo">
-        <li>
-          <strong>5 rodadas</strong>
-          <span>Máximo de 500 pontos</span>
-        </li>
-        <li>
-          <strong>2 minutos</strong>
-          <span>Depois a imagem some e fica só o mapa</span>
-        </li>
-        <li>
-          <strong>Até 300 m</strong>
-          <span>Vale 100 pontos perfeitos</span>
-        </li>
-        <li>
-          <strong>Só 360°</strong>
-          <span>Sem andar pelas ruas</span>
-        </li>
-      </ul>
+        <ul class="rules-grid" aria-label="Regras do jogo">
+          <li><strong>5</strong><span>rodadas · 500 pts</span></li>
+          <li><strong>2 min</strong><span>por rodada</span></li>
+          <li><strong>300 m</strong><span>100 pontos</span></li>
+          <li><strong>360°</strong><span>sem andar</span></li>
+        </ul>
 
-      <button id="start-btn" class="btn btn-primary btn-lg" type="button">
-        Começar partida
-      </button>
+        <button id="start-btn" class="btn btn-primary btn-lg" type="button">Jogar</button>
+      </div>
+      <figure class="start-photo">
+        <img src="rio-cover.webp" alt="Vista aérea do Rio de Janeiro, com Botafogo e o Pão de Açúcar" width="1400" height="1050" fetchpriority="high" />
+        <figcaption class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Rio-panorama-Botafogo-Sugarloaf.jpg" target="_blank" rel="noopener noreferrer">Acediscovery</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · recorte</figcaption>
+      </figure>
     </div>
   </main>
 
@@ -79,7 +67,7 @@
           <strong id="hud-round">1 / 5</strong>
         </div>
 
-        <div id="timer-pill" class="hud-pill hud-timer" aria-live="polite" aria-label="Tempo restante">
+        <div id="timer-pill" class="hud-pill hud-timer" aria-label="Tempo restante">
           <span class="hud-label">Tempo</span>
           <strong id="hud-timer">02:00</strong>
         </div>
@@ -105,7 +93,7 @@
     <!-- Camada de erro amigável -->
     <div id="error-overlay" class="overlay-backdrop hidden" role="alert">
       <div class="status-card">
-        <h2>Não foi possível carregar o Street View</h2>
+        <h2>Street View indisponível</h2>
         <p id="error-message">Verifique sua conexão ou as restrições da chave no Google Cloud.</p>
         <button id="retry-btn" class="btn btn-primary" type="button">Tentar novamente</button>
       </div>
@@ -114,7 +102,7 @@
     <!-- Aviso de tempo esgotado (aparece quando o Street View some e fica só o mapa) -->
     <div id="timeout-banner" class="timeout-banner hidden" role="status">
       <strong>Tempo esgotado</strong>
-      <span>A imagem foi ocultada. Marque no mapa onde você acha que estava.</span>
+      <span>Marque seu palpite.</span>
     </div>
 
     <!-- Botão flutuante para abrir/fechar mapa no mobile -->
@@ -125,7 +113,7 @@
     <!-- Painel do Mapa de Palpite (Leaflet + OpenStreetMap) -->
     <aside id="guess-panel" class="guess-panel" aria-label="Mapa para marcar seu palpite">
       <div class="guess-panel-header">
-        <span class="guess-hint">Clique no mapa para marcar seu palpite</span>
+        <span class="guess-hint">Seu palpite</span>
         <div class="guess-panel-actions">
           <button id="expand-map-btn" class="icon-btn icon-btn-sm" type="button" title="Ampliar ou reduzir mapa" aria-label="Ampliar ou reduzir mapa">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -194,7 +182,6 @@
   <section id="summary-screen" class="screen screen-center" aria-hidden="true">
     <div class="summary-card">
       <div class="summary-header">
-        <span class="badge">Fim de jogo</span>
         <h2 class="summary-title">Resultado final</h2>
         <div class="summary-total">
           <strong id="summary-total-score">0</strong>
