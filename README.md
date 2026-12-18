@@ -1,45 +1,26 @@
-# GeoRio
+# Onde no Rio?
 
-Jogo de adivinhação geográfica dos bairros do município do Rio de Janeiro, com panoramas Mapillary, mapa Leaflet/OpenStreetMap e interface responsiva.
+Jogo minimalista de adivinhação geográfica na cidade do Rio de Janeiro, feito em HTML, CSS e JavaScript puro para rodar diretamente no GitHub Pages.
 
-## Instalação
+## Como publicar no GitHub Pages
 
-1. Extraia o ZIP.
-2. Envie todos os arquivos e pastas extraídos para a raiz do repositório (incluindo a pasta `vendor`).
-3. Habilite o GitHub Pages na branch e pasta desejadas e abra a URL publicada. Nenhuma etapa de compilação é necessária.
+1. Crie um repositório público no GitHub (por exemplo, `onde-no-rio`).
+2. Faça upload dos arquivos `index.html`, `style.css`, `app.js`, `config.js` e `README.md` na raiz do repositório.
+3. No repositório, vá em **Settings → Pages**.
+4. Em **Build and deployment**, selecione **Deploy from a branch**, escolha a branch `main` e a pasta `/ (root)`, e clique em **Save**.
+5. Em 1 a 2 minutos o jogo estará disponível em `https://SEU-USUARIO.github.io/onde-no-rio/`.
 
-Também é possível servir a pasta localmente por HTTP:
+## Regras configuradas
 
-```bash
-python -m http.server 8000
-```
+- **5 rodadas** por partida (pontuação máxima de 500 pontos).
+- **2 minutos** por rodada; ao encerrar o tempo, o Street View é ocultado e apenas o mapa fica visível para marcar o palpite.
+- **Visão 360° travada no ponto** (sem deslocamento pelas ruas e sem rótulos de ruas).
+- **Pontuação progressiva (100 a 0)**: 100 pontos até 300 m de erro, caindo progressivamente até 0 pontos a partir de 20 km.
+- **Mapa de palpite**: Leaflet + OpenStreetMap, com consulta gratuita do nome do bairro via Nominatim.
+- **Economia de cota**: o objeto `StreetViewPanorama` é criado apenas uma vez por sessão e reaproveitado em todas as rodadas.
 
-Abra http://localhost:8000 no navegador. É necessária conexão à internet e suporte a WebGL para as imagens e aos servidores de mapas. As bibliotecas foram incluídas na pasta vendor para evitar dependência de CDN no carregamento do código.
+## Segurança da API Key
 
-## Como jogar
-
-- Cinco rodadas com bairros cariocas sorteados em ordem aleatória.
-- Gire a câmera, aproxime e use as setas disponíveis na imagem para explorar por até dois minutos. Depois, o panorama é ocultado e o mapa continua disponível para confirmar o palpite.
-- O mapa inicia enquadrando o município do Rio de Janeiro e pode ser ampliado para marcar o local.
-- Marque um ponto e confirme. A distância é calculada em relação à coordenada original da rodada, mesmo depois de explorar. O resultado revela o nome oficial do bairro.
-- Até 1 km vale 100 pontos. A pontuação decai exponencialmente, com metade dos pontos a cada 250 km adicionais. Uma partida vale até 500.
-- O recorde pessoal e os locais recentemente jogados são guardados no navegador. Nenhuma conta do jogador é necessária.
-
-## Dados
-
-O catálogo contém panoramas consultados nos tiles de cobertura do Mapillary em dezembro de 2026, com pontos a pelo menos 10 m de distância e nomes dos bairros atribuídos por interseção com os polígonos oficiais da Prefeitura do Rio de Janeiro/IPP. A fonte é o serviço [Limite de Bairros](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Hosted/LimitedeBairroshosted/FeatureServer/0). Os polígonos foram simplificados para reduzir o tamanho do arquivo, preservando os limites com precisão aproximada de metros.
-
-O aplicativo prefere bairros ainda não jogados, sequências com vizinhos e setores geográficos de 250 m. O bairro é revalidado pelas coordenadas do panorama efetivamente aberto. Consultas complementares à API do Mapillary também só aceitam pontos dentro dos limites dos bairros do município. A cobertura de panoramas é desigual; o acervo atual é concentrado no Centro e na Zona Sul. Não há garantia de panoramas disponíveis em cada bairro.
-
-As imagens são de colaboradores do Mapillary, licenciadas em CC BY-SA. A atribuição nativa do visualizador é mantida. O mapa usa dados OpenStreetMap, com créditos no mapa. Os nomes reais em placas e fachadas permanecem visíveis. O jogo não insere endereços nem rótulos virtuais de nomes no pavimento.
-
-## Configuração
-
-O arquivo `config.js` contém o Client Access Token informado pelo responsável. Esse tipo de token é usado em código para navegador; poderá ser visto por quem abrir o código do site publicado. Nunca inclua o Client Secret. Se desejar substituir o token, edite somente esse arquivo.
-
-## Validação
-
-- Catalogação municipal conferida pelas geometrias oficiais; os pontos fora dos polígonos são rejeitados.
-- Simulação de 500 partidas confirma cinco bairros distintos por partida com o catálogo atual e pontuação inalterada.
-- Amostras dos panoramas foram consultadas na API do Mapillary. A disponibilidade de cada imagem e a navegação entre todas as sequências podem variar.
-
+Certifique-se no Google Cloud Console (**Google Maps Platform → Chaves e credenciais**) de que sua chave em `config.js` está restrita:
+- **Sites (HTTP referrers):** `https://SEU-USUARIO.github.io/*`
+- **APIs:** apenas `Maps JavaScript API`.
