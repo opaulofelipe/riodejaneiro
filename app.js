@@ -250,7 +250,11 @@
         {
           location: point,
           radius,
-          source: google.maps.StreetViewSource.OUTDOOR,
+          // Interseção: apenas imagens oficiais do Google classificadas como externas.
+          sources: [
+            google.maps.StreetViewSource.GOOGLE,
+            google.maps.StreetViewSource.OUTDOOR
+          ],
           preference: google.maps.StreetViewPreference.NEAREST
         },
         (data, status) => {
@@ -277,7 +281,10 @@
 
       if (!data) continue;
 
+      // Descarta panoramas isolados com os metadados da própria consulta,
+      // sem fazer outra chamada à API nem carregar a imagem.
       const panoId = data.location.pano;
+      if (!Array.isArray(data.links) || !data.links.some((link) => link && link.pano && link.pano !== panoId)) continue;
       const lat = data.location.latLng.lat();
       const lng = data.location.latLng.lng();
 
