@@ -58,10 +58,18 @@
   ];
 
   const RIO_CENTER = [-22.915, -43.38];
+  const MAX_PANORAMA_ATTEMPTS = 8;
+  const STREET_VIEW_TIMEOUT_MS = 12000;
 
   // Estado da aplicação
   const state = {
     mapsLoaded: false,
+    mapsLoadPromise: null,
+    roadPointsPromise: null,
+    roadPoints: [],
+    roadPointIndex: 0,
+    isLoadingRound: false,
+    googleBlocked: null,
     panorama: null,
     svService: null,
     guessMap: null,
@@ -139,36 +147,51 @@
   // CARREGAMENTO DO GOOGLE MAPS JAVASCRIPT API
   // =========================================================
   function loadGoogleMapsApi() {
-    if (state.mapsLoaded && window.google && window.google.maps) {
-      return Promise.resolve();
-    }
+    if (state.googleBlocked) return Promise.reject(new Error(state.googleBlocked));
+    if (state.mapsLoaded && window.google && window.google.maps) return Promise.resolve();
+    if (state.mapsLoadPromise) return state.mapsLoadPromise;
 
     const apiKey = (CONFIG.GOOGLE_MAPS_API_KEY || "").trim();
     if (!apiKey || apiKey === "SUA_API_KEY_AQUI") {
       return Promise.reject(new Error("Chave da Google Maps API não configurada em config.js."));
     }
 
-    return new Promise((resolve, reject) => {
-      window.gm_authFailure = () => {
-        showError(
-          "A chave da API foi recusada pelo Google. Verifique se a Maps JavaScript API está ativada e se o domínio atual está liberado nas restrições."
-        );
+    const callbackName = "__ondeNoRioMapsReady";
+    state.mapsLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      const clean = () => {
+        clearTimeout(timeout);
+        delete window[callbackName];
+        script.onerror = null;
       };
-
-      const callbackName = "__ondeNoRioMapsReady";
+      const fail = (message) => {
+        clean();
+        script.remove();
+        reject(new Error(message));
+      };
+      const timeout = setTimeout(() => fail("O Google Maps demorou para responder. Tente novamente."), STREET_VIEW_TIMEOUT_MS);
+      window.gm_authFailure = () => {
+        state.googleBlocked = "O Google recusou a chave ou o acesso à API. Verifique a configuração e a cota no Google Cloud antes de recarregar a página.";
+        state.isRoundActive = false;
+        if (!state.mapsLoaded) fail(state.googleBlocked);
+        showError(state.googleBlocked);
+      };
       window[callbackName] = () => {
         state.mapsLoaded = true;
-        delete window[callbackName];
+        clean();
         resolve();
       };
 
-      const script = document.createElement("script");
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&callback=${callbackName}`;
       script.async = true;
       script.defer = true;
-      script.onerror = () => reject(new Error("Falha ao carregar o script do Google Maps. Verifique sua conexão."));
+      script.onerror = () => fail("Falha ao carregar o script do Google Maps. Verifique sua conexão.");
       document.head.appendChild(script);
+    }).catch((error) => {
+      state.mapsLoadPromise = null;
+      throw error;
     });
+    return state.mapsLoadPromise;
   }
 
   // =========================================================
@@ -194,15 +217,46 @@
     return RIO_POLYGONS.some((poly) => pointInPolygon(lat, lng, poly));
   }
 
-  function generateRandomRioPoint() {
-    for (let i = 0; i < 150; i++) {
-      const lat = RIO_BOUNDS.minLat + Math.random() * (RIO_BOUNDS.maxLat - RIO_BOUNDS.minLat);
-      const lng = RIO_BOUNDS.minLng + Math.random() * (RIO_BOUNDS.maxLng - RIO_BOUNDS.minLng);
-      if (isInsideRio(lat, lng)) {
-        return { lat, lng };
+  // A base contém coordenadas de vias públicas da Prefeitura do Rio, não dados do Google.
+  // Carrega uma vez, embaralha e reutiliza durante toda a sessão.
+  function loadRoadPoints() {
+    if (state.roadPoints.length) return Promise.resolve();
+    if (state.roadPointsPromise) return state.roadPointsPromise;
+
+    state.roadPointsPromise = (async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), STREET_VIEW_TIMEOUT_MS);
+      try {
+        const response = await fetch("road-points.json", { signal: controller.signal });
+        if (!response.ok) throw new Error("Base de vias indisponível.");
+        const data = await response.json();
+        if (!Array.isArray(data.points)) throw new Error("Base de vias inválida.");
+        const points = data.points.filter((p) =>
+          Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && isInsideRio(p[0], p[1])
+        );
+        if (!points.length) throw new Error("Base de vias vazia.");
+        // Fisher–Yates: sorteio sem repetir candidatos até percorrer a base.
+        for (let i = points.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [points[i], points[j]] = [points[j], points[i]];
+        }
+        state.roadPoints = points;
+        state.roadPointIndex = 0;
+      } catch (_) {
+        throw new Error("Não foi possível carregar a base de ruas. Tente novamente; nenhuma pesquisa no Street View foi iniciada.");
+      } finally {
+        clearTimeout(timeout);
+        state.roadPointsPromise = null;
       }
-    }
-    return { lat: -22.915, lng: -43.25 };
+    })();
+    return state.roadPointsPromise;
+  }
+
+  function generateRandomRioPoint() {
+    if (!state.roadPoints.length) throw new Error("Base de ruas não carregada.");
+    const [lat, lng] = state.roadPoints[state.roadPointIndex];
+    state.roadPointIndex = (state.roadPointIndex + 1) % state.roadPoints.length;
+    return { lat, lng };
   }
 
   function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -245,26 +299,54 @@
   // SORTEIO ALEATÓRIO NO STREET VIEW + BAIRRO (NOMINATIM)
   // =========================================================
   function queryPanorama(point, radius) {
-    return new Promise((resolve) => {
-      state.svService.getPanorama(
-        {
-          location: point,
-          radius,
-          // Interseção: apenas imagens oficiais do Google classificadas como externas.
-          sources: [
-            google.maps.StreetViewSource.GOOGLE,
-            google.maps.StreetViewSource.OUTDOOR
-          ],
-          preference: google.maps.StreetViewPreference.NEAREST
-        },
-        (data, status) => {
-          if (status === google.maps.StreetViewStatus.OK && data && data.location && data.location.latLng) {
-            resolve(data);
-          } else {
-            resolve(null);
-          }
+    if (state.googleBlocked) return Promise.reject(new Error(state.googleBlocked));
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error, data) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (error) reject(error);
+        else resolve(data);
+      };
+      const handleFailure = (status) => {
+        const code = [status?.code, status?.status, status?.message, status].join(" ");
+        if (/OVER_QUERY_LIMIT|RESOURCE_EXHAUSTED|QUOTA|RATE_LIMIT|TOO_MANY_REQUESTS|\\b429\\b/i.test(code)) {
+          state.googleBlocked = "O Google informou que o limite de requisições foi atingido. Confira a cota no Google Cloud e recarregue a página quando estiver disponível.";
+          finish(new Error(state.googleBlocked));
+        } else if (/REQUEST_DENIED|PERMISSION_DENIED|UNAUTHENTICATED/i.test(code)) {
+          state.googleBlocked = "O acesso ao Street View foi recusado. Verifique a chave e as permissões no Google Cloud.";
+          finish(new Error(state.googleBlocked));
+        } else if (/ZERO_RESULTS/i.test(code)) {
+          finish(null, null);
+        } else {
+          finish(new Error("O Street View não respondeu corretamente. A busca foi interrompida para evitar novas consultas. Tente novamente."));
         }
-      );
+      };
+      const timeout = setTimeout(() => finish(new Error("O Street View demorou para responder. A busca foi interrompida; tente novamente.")), STREET_VIEW_TIMEOUT_MS);
+      try {
+        const pending = state.svService.getPanorama(
+          {
+            location: point,
+            radius,
+            sources: [
+              google.maps.StreetViewSource.GOOGLE,
+              google.maps.StreetViewSource.OUTDOOR
+            ],
+            preference: google.maps.StreetViewPreference.NEAREST
+          },
+          (data, status) => {
+            if (state.googleBlocked) finish(new Error(state.googleBlocked));
+            else if (status === google.maps.StreetViewStatus.OK) {
+              finish(null, data && data.location && data.location.latLng ? data : null);
+            } else handleFailure(status);
+          }
+        );
+        // A API atual também retorna uma Promise; evita rejeições sem tratamento.
+        if (pending && typeof pending.catch === "function") pending.catch(handleFailure);
+      } catch (error) {
+        handleFailure(error);
+      }
     });
   }
 
@@ -273,10 +355,10 @@
       state.svService = new google.maps.StreetViewService();
     }
 
-    const maxAttempts = 45;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    await loadRoadPoints();
+    for (let attempt = 0; attempt < MAX_PANORAMA_ATTEMPTS; attempt++) {
       const candidate = generateRandomRioPoint();
-      const radius = attempt < 25 ? 450 : 900;
+      const radius = attempt < 6 ? 80 : 150;
       const data = await queryPanorama(candidate, radius);
 
       if (!data) continue;
@@ -289,6 +371,7 @@
       const lng = data.location.latLng.lng();
 
       if (!panoId || state.usedPanoIds.has(panoId)) continue;
+      if (haversineMeters(candidate.lat, candidate.lng, lat, lng) > radius) continue;
       if (!isInsideRio(lat, lng)) continue;
 
       state.usedPanoIds.add(panoId);
@@ -300,7 +383,7 @@
       };
     }
 
-    throw new Error("Não encontramos um panorama válido após várias tentativas. Tente novamente.");
+    throw new Error("Não encontramos um panorama válido em oito tentativas. Tente novamente para sortear outros pontos.");
   }
 
   function extractNeighborhoodFromDescription(description) {
@@ -611,6 +694,7 @@
     stopTimer();
     el.errorMessage.textContent = message;
     el.errorOverlay.classList.remove("hidden");
+    el.retryBtn.disabled = Boolean(state.googleBlocked);
   }
 
   function hideError() {
@@ -623,6 +707,8 @@
   }
 
   async function startNewGame() {
+    if (state.isLoadingRound || state.isRoundActive || state.googleBlocked) return;
+    state.isLoadingRound = true;
     state.currentRound = 0;
     state.totalScore = 0;
     state.rounds = [];
@@ -633,15 +719,29 @@
     showLoading("Conectando ao Street View...");
 
     try {
+      await loadRoadPoints();
       await loadGoogleMapsApi();
       initGuessMap();
-      await startNextRound();
+      await loadNextRound();
     } catch (err) {
       showError(err.message || "Erro ao iniciar o jogo.");
+    } finally {
+      state.isLoadingRound = false;
     }
   }
 
   async function startNextRound() {
+    if (state.isLoadingRound || state.isRoundActive || state.googleBlocked || state.currentRound >= TOTAL_ROUNDS) return;
+    if (state.rounds.length !== state.currentRound) return;
+    state.isLoadingRound = true;
+    try {
+      await loadNextRound();
+    } finally {
+      state.isLoadingRound = false;
+    }
+  }
+
+  async function loadNextRound() {
     state.currentRound += 1;
     state.isRoundActive = false;
 
@@ -667,13 +767,17 @@
         target.description
       );
 
+      if (state.googleBlocked) throw new Error(state.googleBlocked);
       ensurePanoramaInstance(target);
+      if (state.googleBlocked) throw new Error(state.googleBlocked);
       hideLoading();
 
       state.isRoundActive = true;
       startTimer();
     } catch (err) {
       state.currentRound -= 1;
+      state.currentTarget = null;
+      updateHud();
       showError(err.message || "Não foi possível sortear uma localização.");
     }
   }
@@ -788,6 +892,7 @@
     el.themeToggle.addEventListener("click", toggleTheme);
     el.startBtn.addEventListener("click", startNewGame);
     el.retryBtn.addEventListener("click", () => {
+      if (state.isLoadingRound || state.googleBlocked) return;
       hideError();
       if (state.currentRound === 0) {
         startNewGame();
@@ -799,6 +904,7 @@
     el.confirmGuessBtn.addEventListener("click", confirmGuess);
 
     el.nextRoundBtn.addEventListener("click", () => {
+      if (state.isLoadingRound || state.isRoundActive || el.roundResultModal.classList.contains("hidden")) return;
       if (state.currentRound < TOTAL_ROUNDS) {
         startNextRound();
       } else {
